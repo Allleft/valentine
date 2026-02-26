@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Valentine</title>
+<style>
+  body{
+    margin:0;
+    background:#e8a7c3;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-family:Arial, sans-serif;
+    overflow:hidden;
+  }
+
+  .card{
+    background:#f2f2f2;
+    padding:40px 50px;
+    border-radius:25px;
+    text-align:center;
+    box-shadow:0 20px 40px rgba(0,0,0,0.1);
+    width:420px;
+    max-width:92%;
+    position:relative;
+    z-index:1;
+  }
+
+  .emoji{ font-size:60px; margin-bottom:15px; }
+  h2{ margin-bottom:22px; }
+
+  .playground{
+    height:140px;
+    display:flex;
+    justify-content:center;   /* ✅ 整体居中 */
+    align-items:center;
+  }
+
+  .btn-group{
+    display:flex;
+    gap:20px;                 /* ✅ 按钮间距 */
+  }
+
+  button{
+    padding:12px 30px;
+    border-radius:30px;
+    border:none;
+    font-size:16px;
+    cursor:pointer;
+    user-select:none;
+  }
+
+  .yes{
+    background:#ff4d6d;
+    color:#fff;
+    transition: transform .15s ease;
+  }
+  .yes:hover{
+    transform: scale(1.06);
+  }
+
+  /* 初始 No：正常按钮，不 absolute，不会盖住 */
+  .no{
+    background:#d6d6d6;
+    transition: transform .08s ease;
+  }
+
+  /* ✅ 触发逃跑后，给 No 加这个 class，变成满屏固定定位 */
+  .no.flee{
+    position:fixed;
+    left:0;
+    top:0;
+    transform: translate(-50%,-50%);
+    z-index:9999;
+    will-change:left, top, transform;
+    touch-action:none;
+  }
+
+  .heart{
+    position:fixed;
+    font-size:20px;
+    animation: fall 3s linear infinite;
+  }
+  @keyframes fall{
+    0%{ transform:translateY(-50px); opacity:1; }
+    100%{ transform:translateY(100vh); opacity:0; }
+  }
+</style>
+</head>
+
+<body>
+  <div class="card">
+    <div class="emoji">🐻 💗</div>
+    <h2>Mandy, Will you be my Valentine?</h2>
+
+    <div class="playground" id="pg">
+      <div class="btn-group" id="group">
+        <button class="yes" id="yesBtn">Yes 💖</button>
+        <button class="no" id="noBtn">No</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn  = document.getElementById("noBtn");
+  const group  = document.getElementById("group");
+
+  let startedFlee = false;
+  let noScale = 1;
+  let yesScale = 1;
+
+  function dist(ax, ay, bx, by){
+    return Math.hypot(ax-bx, ay-by);
+  }
+
+  // 把 No 放到屏幕随机位置（中心坐标）
+  function jumpRandom(){
+    // 第一次逃跑：把 No 从 flex 里“脱离出来”变成 fixed
+    if(!startedFlee){
+      startedFlee = true;
+
+      // 记录它当前屏幕位置，让它从当前位置开始跑（更自然）
+      const r = noBtn.getBoundingClientRect();
+      noBtn.classList.add("flee");
+      noBtn.style.left = (r.left + r.width/2) + "px";
+      noBtn.style.top  = (r.top  + r.height/2) + "px";
+    }
+
+    // 缩放变化（可选）
+    noScale = Math.max(0.35, noScale - 0.04);
+    noBtn.style.transform = `translate(-50%,-50%) scale(${noScale})`;
+
+    yesScale = Math.min(1.6, yesScale + 0.03);
+    yesBtn.style.transform = `scale(${yesScale})`;
+
+    const w = noBtn.offsetWidth * noScale;
+    const h = noBtn.offsetHeight * noScale;
+
+    const pad = 8;
+    const x = Math.random() * (window.innerWidth  - w - pad*2) + (w/2 + pad);
+    const y = Math.random() * (window.innerHeight - h - pad*2) + (h/2 + pad);
+
+    noBtn.style.left = x + "px";
+    noBtn.style.top  = y + "px";
+  }
+
+  // 靠近就跑：用屏幕坐标判断
+  function evade(clientX, clientY){
+    const r = noBtn.getBoundingClientRect();
+    const cx = r.left + r.width/2;
+    const cy = r.top  + r.height/2;
+
+    const trigger = 140;
+    if(dist(clientX, clientY, cx, cy) < trigger){
+      jumpRandom();
+    }
+  }
+
+  // 全局监听（鼠标/触摸靠近都触发）
+  window.addEventListener("mousemove", (e) => evade(e.clientX, e.clientY));
+
+  window.addEventListener("touchstart", (e) => {
+    const t = e.touches[0];
+    evade(t.clientX, t.clientY);
+  }, { passive:true });
+
+  window.addEventListener("touchmove", (e) => {
+    const t = e.touches[0];
+    evade(t.clientX, t.clientY);
+  }, { passive:true });
+
+  // 点 No 也跑（永远点不到）
+  noBtn.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    jumpRandom();
+  });
+
+  noBtn.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    jumpRandom();
+  }, { passive:false });
+
+  // 点击 Yes
+  yesBtn.addEventListener("click", () => {
+    document.body.innerHTML = "<h1 style='color:white;font-size:40px;'>YAY!!! 💖</h1>";
+    setInterval(() => {
+      const heart = document.createElement("div");
+      heart.className = "heart";
+      heart.textContent = "💖";
+      heart.style.left = Math.random() * window.innerWidth + "px";
+      heart.style.fontSize = (Math.random() * 20 + 20) + "px";
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 3000);
+    }, 180);
+  });
+</script>
+</body>
+</html>
